@@ -1,33 +1,109 @@
-# PS3 → real 2560×1440 over HDMI
+# PS3 Real 4K / 1440p
 
-**Working:** A PS3 Slim (CECH-2504, Evilnat 4.93 D-PEX) outputs a real **2560×1440 signal** over HDMI, at 29.97 Hz in the guide and clean up to **~35 Hz** in a frame rate sweep. This comes from a RAM patch of lv1's video timing table. Measured with an Elgato HD60 S+ (OBS reports 2560×1440 @ 29.970 fps; 35.32 fps at the limit).
+**True, unscaled native `3840×2160 @ 24 Hz` (4K UHD), `2560×1440 @ 50 Hz`, `2560×1440 @ 30 Hz`, `1280×720 @ 120 Hz` (zero overclock), and `1920×1080 @ 93.7 Hz` over HDMI on a real PlayStation 3 — RAM-only, zero flash writes.**
 
-**Not working yet:** The RSX still reads only a **1920×1080 window** from the framebuffer. The picture therefore sits in the middle of the 1440p frame with black borders, even when an app renders the full 2560×1440. lv1 keeps re-applying 1920, so a plain RAM poke of that register does not hold — changing it needs code running in the hypervisor.
+<p align="center">
+  <img src="images/icon0-patcher.png" alt="TEE 4K / 1440p Hybrid RAM Patcher" width="320" />
+</p>
 
-![The 1920×1080 picture centered in the 2560×1440 frame](images/centered.png)
+👉 **Download the ready-to-install `.pkg` (v1.20, including optional Auto-Boot VSH plugin) from [GitHub Releases](https://github.com/TheErsysEnding/ps3-1440p-hdmi/releases).**
 
-## Documents
+---
 
-| File | Contents |
+> [!CAUTION]
+> **Hardware Compatibility, Untested Consoles & HDMI Wear Warning — Read Before Use!**
+>
+> - **Tested on ONE console only:** All modes were developed and verified **exclusively on a single PS3 Slim (`CECH-2504`, Evilnat 4.93 D-PEX + Cobra 8.5, Panasonic `MN8647091` HDMI transmitter)**. This has **NOT** been tested on any other PS3 models, motherboard revisions, or firmware versions!
+> - **PS3 Fat consoles (`SiI9132` HDMI transmitter) & older revisions:** Fat models may **not be able to reach the higher HDMI pixel clocks (`216 MHz` / `225 MHz`) at all**.
+> - **Higher HDMI failure / wear risk on Fat consoles:** PS3 Fat consoles are already significantly more susceptible to **HDMI transmitter defects**. Pushing a higher-than-stock HDMI pixel clock (`216–225 MHz` vs. stock `148.5 MHz`) increases electrical/thermal stress and **can accelerate wear or cause HDMI defects**, especially on Fat models! On Fat consoles (or if you want zero HDMI overclock), stick to **`1440p @ 30 Hz (Safe)`** or **`720p @ 120 Hz`**, which both run at **100 % stock `148.5 MHz`**.
+> - **Use strictly at your own risk.** Never flash LV1 — this patcher is **100 % RAM-only** (zero `/dev_flash` or `/dev_blind` writes).
+
+> [!WARNING]
+> **Apps & Games Must Be Explicitly Adapted!**
+>
+> - **Standard retail PS3 games will NOT automatically run in 1440p or 4K.** Games and applications must be **explicitly adapted** to request the redirected Hybrid resolution slots (`1600×1080` / `1440×1080`) and allocate a true `2560×1440` or `3840×2160` RSX framebuffer with matching pitch.
+> - **Best suited for:**
+>   - **Homebrew games** — e.g. **TEEpy Birds**, verified live at **4K @ 24 FPS**, **1440p @ 50 FPS**, **1080p @ 93.7 FPS**, and **720p @ 120 FPS** (stock GPU/HDMI clocks!).
+>   - **Homebrew media players** — such as **[TEE Vanced PS3](https://github.com/TheErsysEnding/TEE-Vanced-PS3)** and especially the upcoming **[TEE Media Player PS3](https://github.com/TheErsysEnding/TEE-Media-Player-PS3)** with **4K HEVC / VP9 (and H.264) support**!
+
+---
+
+## Verified Modes (Live on Real PS3 Slim CECH-2504)
+
+| Mode | Active Signal | HDMI Pixel Clock | Mode Type | Display Recommendation |
+|---|---|---|---|---|
+| **1440p @ 50 Hz** | `2560×1440 @ 50.00 Hz` (`2880×1500`) | `216.0 MHz` *(HDMI OC)* | **Hybrid** *(XMB stays stock `1080p60`)* | **PC Monitor** *(many TVs have issues with `1440p50`!)* |
+| **4K UHD @ 24 Hz** | `3840×2160 @ 24.00 Hz` (`4088×2202`) | `216.0 MHz` *(HDMI OC)* | **Hybrid** *(XMB stays stock `1080p60`)* | **TVs & Monitors** |
+| **1440p @ 30 Hz (Safe)** | `2560×1440 @ 30.00 Hz` (`3300×1500`) | **`148.5 MHz` (Stock PLL)** | **Hybrid** *(XMB stays stock `1080p60`)* | **Safe / PS3 Fat (`SiI9132`)** |
+| **720p @ 120 Hz** | `1280×720 @ 120.00 Hz` (`1650×750` CEA) | **`148.5 MHz` (Stock PLL)** | **Native Fullscreen** *(`1080p60` stays fallback)* | **120 Hz TVs & Monitors — 0 % Overclock!** |
+| **1080p @ 93.7 Hz** | `1920×1080 @ 93.73 Hz` (`2128×1128`) | `225.0 MHz` *(HDMI OC)* | **Native Fullscreen** *(`720p60` stays fallback)* | **PC Monitor** *(highest verified 1080p clock)* |
+| **Stock Restore** | `1920×1080 @ 60 Hz` & `1280×720 @ 60 Hz` | `148.5 MHz` (Stock) | **Original** | Restores LV1 & VSH immediately without reboot |
+
+> [!TIP]
+> **Important Usage Notes:**
+> - **Re-select resolution after patching:** Even though switching often works automatically, **re-select `1080p`** (or **`720p`** when using `720p @ 120 Hz`) once in PS3 **Display Settings** after applying a patch to ensure a clean handshake.
+> - **TVs vs. Monitors:** Many TVs reject or glitch on **`1440p @ 50 Hz`** (and `1080p @ 93.7 Hz`). Those modes are much better suited for **PC monitors**; on TVs, prefer **`4K @ 24 Hz`** or **`720p @ 120 Hz`**.
+
+---
+
+## How Hybrid Mode Solved the Full-Resolution Content Wall
+
+Earlier experiments patched only the LV1 timing table, leaving the XMB and apps stuck inside a `1920×1080` window (and causing severe flickering on the right/bottom edges of the XMB).
+
+**The breakthrough (Hybrid Mode):**
+1. **LV1 `vid=11` (`1080p60`) stays 100 % stock** so the XMB remains completely sharp and flicker-free in `1920×1080 @ 60 Hz` (the XMB itself lives in a tiny fixed VSH VRAM/XDR container built for `≤ 1080p`).
+2. **LV1 `vid=12` (`1080p50`, unrestricted in Game/App mode)** and its dedicated RSX VPLL slot **`A[3]/B[3]`** are patched in RAM to the desired high-res timing (`1440p50`, `4K24`, `1440p30`, `720p120`, or `1080p93`).
+3. **`vsh.self` resolution routing tables** (`resId=10` `1600×1080` and/or `resId=11` `1440×1080`) are patched via Cobra PS3MAPI in RAM to route directly to `vid=12` with the true `2560×1440` or `3840×2160` dimensions.
+4. When a compatible homebrew app (like **TEE Vanced**, **TEEpy Birds**, or the upcoming **TEE Media Player PS3**) initializes its RSX display buffers using that slot, the PS3 seamlessly switches from the `1080p60` XMB into **true unscaled native 1440p or 4K** with full 256 MB RSX VRAM — and switches cleanly back to `1080p60` when exiting to the XMB.
+
+---
+
+## TEE 4K / 1440p / 120Hz Hybrid Patcher (`.pkg` v1.20)
+
+- **Modern 1080p RSX GUI** with live LV1 & VSH telemetry (active `vid`, current `vid=12` timing, HDMI PLL clock, VSH PID, slot routing status, Auto-Boot status, CPU/RSX temperatures).
+- **Safety checks before every write:** Verifies Evilnat 4.93 LV1 + VSH signatures, refuses to overwrite `vid=12` while active, and performs 100 % byte-for-byte readback verification on every patched register.
+- **Optional Auto-Boot VSH Plugin (`tee_hires_boot.sprx`, bundled inside the PKG):**
+  - Press **`□` (Square)** in the app to toggle Auto-Boot ON/OFF for your chosen profile.
+  - Automatically backs up `/dev_hdd0/boot_plugins.txt` → `/dev_hdd0/boot_plugins.txt.bak` and adds `tee_hires_boot.sprx` cleanly (0 % flash writes).
+  - Applies your profile in RAM on every boot after XMB init, shows a native XMB notification, and exits its thread (`0 %` idle CPU).
+  - **USB Emergency Kill-Switch:** Place an empty file named `disable_tee_hires` on any FAT32 USB stick to skip Auto-Boot immediately on startup.
+
+### Controls
+- **D-Pad ↑ / ↓:** Select profile (`1440p50`, `4K24`, `1440p30`, `720p120`, `1080p93`, `Stock`)
+- **D-Pad ← / → or L1 / R1:** Select Hybrid target slots (`Both`, `1600×1080 only`, `1440×1080 only`)
+- **`✕`:** Apply selected profile immediately (RAM-only)
+- **`□`:** Toggle Auto-Boot ON/OFF for the selected profile
+- **`△`:** Refresh live LV1/VSH telemetry
+- **`○`:** Exit to XMB
+
+### Installation
+1. Download **`TEE-4K-1440p-Patcher.pkg`** from [Releases](https://github.com/TheErsysEnding/ps3-1440p-hdmi/releases).
+2. Copy to USB or `/dev_hdd0/packages/` and install via **Package Manager → Install Package Files**.
+3. Requires **Evilnat 4.93 CFW + Cobra 8.5** with CFW syscalls enabled.
+
+---
+
+## Documents & Source Code
+
+| File / Folder | Contents |
 |---|---|
-| [MEASUREMENTS.md](MEASUREMENTS.md) | **Plain-language walkthrough:** what works, every measurement, everything we tried, and where the wall is |
-| [HOW-TO.md](HOW-TO.md) | **Step-by-step guide:** what you need, the webMAN commands for 30, 33 and 35 Hz with the picture centered, the 1440p app test |
-| [PS3-1440P-FINDINGS.md](PS3-1440P-FINDINGS.md) | What works, what was tested and ruled out, analysis of the display chain, open questions |
-| [LV1-1440P-PAYLOAD-PLAN.md](LV1-1440P-PAYLOAD-PLAN.md) | Plan for an lv1/kernel payload that sets the read size to 2560×1440 every frame (milestones M1–M5) |
-| [FULL-CONTENT-FINDINGS.md](FULL-CONTENT-FINDINGS.md) | **Full-res content — findings & status:** the scanout source-width blocker (separate from the solved timing), why runtime pokes don't hold, the boot-cold approach, what was validated read-only, recovery, and the honest status |
-| [app/tee-vanced-1440p-test.patch](app/tee-vanced-1440p-test.patch) | App side: the TEE Vanced test build with 2560×1440 display buffers |
+| [app/ps3-hires-patcher/](app/ps3-hires-patcher/) | Complete C source for the **TEE 4K / 1440p / 120Hz Patcher** GUI app (`main.c`), LV1/PS3MAPI engine (`ps3_hires_patcher.h`), VSH Auto-Boot plugin (`boot_plugin.c`), and asset/PKG build scripts |
+| [MEASUREMENTS.md](MEASUREMENTS.md) | **Plain-language walkthrough:** early measurements, sweeps, and display chain analysis |
+| [HOW-TO.md](HOW-TO.md) | **Step-by-step webMAN guide:** manual LV1 timing pokes |
+| [PS3-1440P-FINDINGS.md](PS3-1440P-FINDINGS.md) | Technical findings, tested hypotheses, and display chain breakdown |
+| [LV1-1440P-PAYLOAD-PLAN.md](LV1-1440P-PAYLOAD-PLAN.md) | Original LV1 payload research notes |
+| [FULL-CONTENT-FINDINGS.md](FULL-CONTENT-FINDINGS.md) | Analysis of the RSX scanout width vs. timing layer |
+| [app/tee-vanced-1440p-test.patch](app/tee-vanced-1440p-test.patch) | App-side patch example: TEE Vanced with 2560×1440 display buffers |
 
-## Not included
+## Not Included
 
-The flash, RAM and lv1 dumps, `dev_flash*`, `eid_root_key` and `metldr` stay local. They contain console-specific data (IDPS, EID) and Sony firmware. None of them are needed to apply the patch.
+Console-specific dumps (`FLASH-NOR`, `LV1`, `LV2`, `RAM`, `dev_flash*`, `eid_root_key`, `metldr`, logs) and Sony SDK binaries stay strictly local and are excluded by `.gitignore`.
 
-## Caution
-
-All patches are RAM only. During the experiments the console froze completely twice (RSX freeze, emergency shutdown with 3 beeps); a reboot restored everything both times. **Never flash lv1.**
-
-## Links & support
+## Links & Support
 
 - **All my projects:** https://linktr.ee/theersyending
+- **TEE Media Player PS3 (upcoming 4K HEVC / VP9 / H.264 player):** https://github.com/TheErsysEnding/TEE-Media-Player-PS3
+- **TEE Vanced PS3:** https://github.com/TheErsysEnding/TEE-Vanced-PS3
 - **Support the server** for my upcoming game project: https://bero-host.de/spenden/x8atfjdyolqr
 
 ### Thanks

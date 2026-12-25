@@ -1,6 +1,6 @@
-# Whitelist: only the documentation is versioned.
-# The flash, RAM and lv1 dumps, dev_flash*, eid_root_key, metldr and logs
-# contain console-specific data (IDPS/EID) and stay local.
+# Whitelist: only documentation, images, and clean homebrew source are versioned.
+# Flash, RAM and lv1 dumps, dev_flash*, eid_root_key, metldr, keys and logs
+# contain console-specific data (IDPS/EID) and MUST stay local.
 *
 !.gitignore
 !README.md
@@ -13,3 +13,7 @@
 !images/*.png
 !app/
 !app/*.patch
+!app/ps3-hires-patcher/
+!app/ps3-hires-patcher/*.h
+!app/ps3-hires-patcher/*.c
+!app/ps3-hires-patcher/*.py
