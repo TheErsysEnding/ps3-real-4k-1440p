@@ -6,7 +6,7 @@
   <img src="images/icon0-patcher.png" alt="TEE 4K / 1440p Hybrid RAM Patcher" width="320" />
 </p>
 
-👉 **Download the ready-to-install `.pkg` (v1.20, including optional Auto-Boot VSH plugin) from [GitHub Releases](https://github.com/TheErsysEnding/ps3-1440p-hdmi/releases).**
+👉 **Download the ready-to-install `.pkg` (v1.20, including optional Auto-Boot VSH plugin) from [GitHub Releases](https://github.com/TheErsysEnding/ps3-real-4k-1440p/releases).**
 
 ---
 
@@ -77,7 +77,7 @@ Earlier experiments patched only the LV1 timing table, leaving the XMB and apps 
 - **`○`:** Exit to XMB
 
 ### Installation
-1. Download **`TEE-4K-1440p-Patcher.pkg`** from [Releases](https://github.com/TheErsysEnding/ps3-1440p-hdmi/releases).
+1. Download **`TEE-4K-1440p-Patcher.pkg`** from [Releases](https://github.com/TheErsysEnding/ps3-real-4k-1440p/releases).
 2. Copy to USB or `/dev_hdd0/packages/` and install via **Package Manager → Install Package Files**.
 3. Requires **Evilnat 4.93 CFW + Cobra 8.5** with CFW syscalls enabled.
 
