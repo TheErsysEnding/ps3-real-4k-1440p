@@ -46,6 +46,21 @@
 
 ---
 
+## Why Not Native 1440p / 4K in the XMB? (Driver & Memory Container Limits)
+
+We decrypted `vsh.self` locally and tested patching the XMB's own hardcoded `1920×1080` resolution getters (`GetDisplayRes @ 0x004382A4/B0`, `GetSurfaceSize @ 0x0043859C/A4`), the central `resId → (W, H)` table (`0x0069E690`), and the XMB surface configs (`0x0070EE54+`) live in RAM to `2560×1440`.
+
+**Result:** The XMB graphics thread deadlocked during framebuffer reallocation (black screen while XMB audio kept playing; LV1 `Active Head 0` never switched out of `720p`; shutting down triggered the standard 3-beep LV2 shutdown watchdog, completely normal again after reboot).
+
+**Why this happens (and why flashing `vsh.self` wouldn't fix it either):**
+1. **Tight LV2 VSH Memory Container:** Unlike games/apps (which get the full **256 MB RSX VRAM** + ~213 MB RAM), `vsh.self` runs in a tiny, kernel-enforced container (~18 MB XDR RAM + small display VRAM pool built strictly for `1080p` double-buffering = `16.6 MB`). A `1440p` double-buffer (`29.5 MB`) or `4K` double-buffer (`66.4 MB` + wave/blur targets ≈ 90–110 MB) simply overflows the XMB's budget.
+2. **Closed-Source XMB Driver / RSX Tile Constraints (`vsh.self` / `paf` / `libgcm`):** `vsh.self` (7.3 MB PPC binary) has numerous internal `≤ 1080p` assumptions across `cellVideoOutConfigure`, RSX tiled memory pitch alignments (`0x2000` max 2048 px vs. `0x2800`/`0x4000`), the 3D XMB wave (`lines.qrc`), and in-game XMB overlays. Because `vsh.self` runs 1:1 from RAM, flashing it does not bypass these driver or kernel-container limits.
+3. **Why Hybrid Mode + Native High-Hz Are Optimal:** Hybrid Mode keeps the XMB butter-smooth and flicker-free at `1080p60` inside its native container, while adapted homebrew apps/games get **full 256 MB RSX VRAM** for true unscaled **`1440p @ 50 Hz`** and **`4K @ 24 Hz`** — and **`720p @ 120 Hz` / `1080p @ 93.7 Hz`** fit cleanly inside the XMB's existing VRAM budget so they work fullscreen everywhere!
+
+👉 **Full technical breakdown, exact LV1/VSH memory map, PLL math, HDMI clock sweep (`148.5 → 259.2 MHz`), and Homebrew Developer Guide:** see **[TECHNICAL-DEEP-DIVE.md](TECHNICAL-DEEP-DIVE.md)**.
+
+---
+
 ## How Hybrid Mode Solved the Full-Resolution Content Wall
 
 Earlier experiments patched only the LV1 timing table, leaving the XMB and apps stuck inside a `1920×1080` window (and causing severe flickering on the right/bottom edges of the XMB).
@@ -87,6 +102,7 @@ Earlier experiments patched only the LV1 timing table, leaving the XMB and apps 
 
 | File / Folder | Contents |
 |---|---|
+| **[TECHNICAL-DEEP-DIVE.md](TECHNICAL-DEEP-DIVE.md)** | **Complete technical reference:** HDMI `MN8647091` clock sweep (`148.5–259.2 MHz`), why `1080p120` is hardware-impossible, XMB driver & LV2 VRAM container analysis (`vsh.self` disassembly), exact Evilnat 4.93 LV1/VSH pokes, and **Homebrew Developer Guide** |
 | [app/ps3-hires-patcher/](app/ps3-hires-patcher/) | Complete C source for the **TEE 4K / 1440p / 120Hz Patcher** GUI app (`main.c`), LV1/PS3MAPI engine (`ps3_hires_patcher.h`), VSH Auto-Boot plugin (`boot_plugin.c`), and asset/PKG build scripts |
 | [MEASUREMENTS.md](MEASUREMENTS.md) | **Plain-language walkthrough:** early measurements, sweeps, and display chain analysis |
 | [HOW-TO.md](HOW-TO.md) | **Step-by-step webMAN guide:** manual LV1 timing pokes |
